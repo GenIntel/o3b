@@ -322,8 +322,9 @@ MAP_CATEGORIES_OBJ_ORIENT_OMNI6DPOSE_TO_UCO3D = {
 }
 
 
-# Per-split corrections of the table above, off unless a config sets
-# ``extra.map_obj_orient_split_overrides: true``. ROPE (real) and SOPE (synthetic)
+# Per-split corrections of the table above, applied by default since 2026-12-14;
+# ``extra.map_obj_orient_split_overrides: false`` switches them off (od3d's table
+# alone, as every earlier run had it). ROPE (real) and SOPE (synthetic)
 # objects of one category are not always annotated in the same frame, so one entry
 # per category cannot be right for both; od3d's table above stays as it is.
 # The entries are limpbot's decisions of 2026-12-14, made per category and split
@@ -367,7 +368,7 @@ def omni6dpose_split(filter_is_real, frame_id=None):
     return {"real": "rope", "synthetic": "sope"}.get(head)
 
 
-def obj_orient_omni6dpose_to_uco3d(category, split=None, split_overrides=False):
+def obj_orient_omni6dpose_to_uco3d(category, split=None, split_overrides=True):
     """The category's raw-axes -> UCO3D-raw-axes rotation (3x3 nested list), or None.
 
     With ``split_overrides`` the split's own entry, where it has one, replaces

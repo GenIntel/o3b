@@ -45,7 +45,17 @@ def _mapped_pose(category, filter_is_real, overrides):
     return ds._apply_uco3d_category_frame(item).cam_tform4x4_obj[:3, :3]
 
 
-def test_loader_applies_the_split_entry_only_when_switched_on():
+def test_switch_is_on_by_default():
+    ds = HouseCorr3D.__new__(HouseCorr3D)
+    ds.cfg = SimpleNamespace(obj_gl_tform4x4_obj_raw=T_GL, filter_is_real=True, extra={"map_obj_orient_to_uco3d": True})
+    item = SimpleNamespace(category="book", frame_id="x/0", cam_tform4x4_obj=torch.eye(4), obj_ncds0c_tform4x4_obj=None,
+                           obj_size3d=None, mesh=None, obj_kpts3d=None, obj_syms=None, obj_bbox3d=None, cam_bbox3d=None,
+                           cam_tform4x4_obj_ncds=None, obj_axis6d_sym=None, obj_kpts3d_syms=None)
+    assert torch.allclose(ds._apply_uco3d_category_frame(item).cam_tform4x4_obj[:3, :3], _mapped_pose("book", True, True))
+    assert obj_orient_omni6dpose_to_uco3d("book", "rope") == SPLIT["rope"]["book"]
+
+
+def test_loader_applies_the_split_entry_unless_switched_off():
     G = torch.tensor(HouseCorr3D._OBJ_GL_TFORM_UCO3D)
     T_gl = torch.tensor(T_GL)[:3, :3]
     frame = lambda M: (G @ torch.tensor(M, dtype=torch.float32) @ T_gl.T).T          # pose @ inv(T_extra), pose = identity

@@ -169,9 +169,10 @@ class HouseCorr3D(ConfigurableDataset):
           category's UCO3D axes — T_extra = (T_gl_uco3d @ M_cat) @ inv(T_gl),
           with M_cat od3d's per-category table. The per-instance Omni6DPose
           symmetry (``obj_syms``) turns with it.
-        * ``extra.map_obj_orient_split_overrides`` (default false): ROPE and SOPE
+        * ``extra.map_obj_orient_split_overrides`` (default true): ROPE and SOPE
           items take their split's own entry where omni6dpose_uco3d's
-          per-split table has one, in place of od3d's.
+          per-split table has one, in place of od3d's. False gives od3d's table
+          alone, as every run before 2026-12-14 had it.
         * ``obj_syms_cat``: the category's symmetry from UCO3D's orientation tree,
           stated in the item's axes either way — od3d's second Omni6DPose number
           (``use_map_obj_syms_uco3d``), next to the instance-level ``obj_syms``.
@@ -191,7 +192,7 @@ class HouseCorr3D(ConfigurableDataset):
         T_gl = (torch.tensor(self.cfg.obj_gl_tform4x4_obj_raw, dtype=torch.float32)
                 if self.cfg.obj_gl_tform4x4_obj_raw is not None else torch.eye(4))
         extra = self.cfg.extra or {}
-        overrides = bool(extra.get("map_obj_orient_split_overrides", False))
+        overrides = bool(extra.get("map_obj_orient_split_overrides", True))
         split = (omni6dpose_split(getattr(self.cfg, "filter_is_real", None), getattr(item, "frame_id", None))
                  if overrides else None)
         orient = obj_orient_omni6dpose_to_uco3d(cat, split=split, split_overrides=overrides)
