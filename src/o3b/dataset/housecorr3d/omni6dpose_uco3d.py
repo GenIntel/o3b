@@ -320,3 +320,61 @@ MAP_CATEGORIES_OBJ_ORIENT_OMNI6DPOSE_TO_UCO3D = {
     "watermelon": [[0, 0, 1], [1, 0, 0], [0, 1, 0]],
     "whistle": [[0, 0, -1], [0, -1, 0], [-1, 0, 0]],
 }
+
+
+# Per-split corrections of the table above, off unless a config sets
+# ``extra.map_obj_orient_split_overrides: true``. ROPE (real) and SOPE (synthetic)
+# objects of one category are not always annotated in the same frame, so one entry
+# per category cannot be right for both; od3d's table above stays as it is.
+# The entries are limpbot's decisions of 2026-12-14, made per category and split
+# against Every9D's axis definitions (GenIntel/trinity-wam#15,
+# findings/2026-12-14-omni6dpose-split-overrides.md there). A category that is
+# not listed for a split keeps the entry above.
+MAP_CATEGORIES_OBJ_ORIENT_OMNI6DPOSE_TO_UCO3D_SPLIT = {
+    "rope": {
+        "book": [[0, 0, 1], [-1, 0, 0], [0, -1, 0]],
+        "box": [[0, 0, -1], [0, 1, 0], [1, 0, 0]],
+        "fan": [[0, 0, 1], [1, 0, 0], [0, 1, 0]],
+        "hot_dog": [[1, 0, 0], [0, 0, -1], [0, 1, 0]],
+        "orange": [[1, 0, 0], [0, 0, -1], [0, 1, 0]],
+        "table_tennis_bat": [[0, 0, -1], [-1, 0, 0], [0, 1, 0]],
+        "tissue": [[1, 0, 0], [0, -1, 0], [0, 0, -1]],
+        "waffle": [[0, 0, 1], [0, -1, 0], [1, 0, 0]],
+        "wallet": [[0, 0, -1], [-1, 0, 0], [0, 1, 0]],
+    },
+    "sope": {
+        "hot_dog": [[1, 0, 0], [0, 0, -1], [0, 1, 0]],
+        "magnet": [[1, 0, 0], [0, 0, -1], [0, 1, 0]],
+        "orange": [[1, 0, 0], [0, 0, -1], [0, 1, 0]],
+        "table_tennis_bat": [[0, 0, 1], [-1, 0, 0], [0, -1, 0]],
+        "tissue": [[1, 0, 0], [0, -1, 0], [0, 0, -1]],
+    },
+}
+
+
+def omni6dpose_split(filter_is_real, frame_id=None):
+    """``"rope"`` (real) or ``"sope"`` (synthetic) for one item, or None if unknown.
+
+    The config's ``filter_is_real`` decides when it is set; a config that reads
+    both (``null``) falls back to the frame id, whose first path element is the
+    indexed data type (``real/...`` or ``synthetic/...``).
+    """
+    if filter_is_real is True:
+        return "rope"
+    if filter_is_real is False:
+        return "sope"
+    head = str(frame_id or "").split("/", 1)[0]
+    return {"real": "rope", "synthetic": "sope"}.get(head)
+
+
+def obj_orient_omni6dpose_to_uco3d(category, split=None, split_overrides=False):
+    """The category's raw-axes -> UCO3D-raw-axes rotation (3x3 nested list), or None.
+
+    With ``split_overrides`` the split's own entry, where it has one, replaces
+    od3d's.
+    """
+    if split_overrides and split is not None:
+        entry = MAP_CATEGORIES_OBJ_ORIENT_OMNI6DPOSE_TO_UCO3D_SPLIT.get(split, {}).get(category)
+        if entry is not None:
+            return entry
+    return MAP_CATEGORIES_OBJ_ORIENT_OMNI6DPOSE_TO_UCO3D.get(category)

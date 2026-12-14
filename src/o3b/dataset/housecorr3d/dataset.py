@@ -169,6 +169,9 @@ class HouseCorr3D(ConfigurableDataset):
           category's UCO3D axes — T_extra = (T_gl_uco3d @ M_cat) @ inv(T_gl),
           with M_cat od3d's per-category table. The per-instance Omni6DPose
           symmetry (``obj_syms``) turns with it.
+        * ``extra.map_obj_orient_split_overrides`` (default false): ROPE and SOPE
+          items take their split's own entry where omni6dpose_uco3d's
+          per-split table has one, in place of od3d's.
         * ``obj_syms_cat``: the category's symmetry from UCO3D's orientation tree,
           stated in the item's axes either way — od3d's second Omni6DPose number
           (``use_map_obj_syms_uco3d``), next to the instance-level ``obj_syms``.
@@ -178,8 +181,8 @@ class HouseCorr3D(ConfigurableDataset):
         if item is None or not isinstance(getattr(item, "category", None), str):
             return item
         from o3b.dataset.housecorr3d.omni6dpose_uco3d import (
-            MAP_CATEGORIES_OBJ_ORIENT_OMNI6DPOSE_TO_UCO3D as ORIENT,
             MAP_CATEGORIES_OMNI6DPOSE_TO_UCO3D as CAT_MAP,
+            obj_orient_omni6dpose_to_uco3d, omni6dpose_split,
         )
         from o3b.cv.geometry.transform import inv_tform4x4, transf4x4_from_rot3x3
 
@@ -187,8 +190,13 @@ class HouseCorr3D(ConfigurableDataset):
         R_gl_u = torch.tensor(self._OBJ_GL_TFORM_UCO3D)
         T_gl = (torch.tensor(self.cfg.obj_gl_tform4x4_obj_raw, dtype=torch.float32)
                 if self.cfg.obj_gl_tform4x4_obj_raw is not None else torch.eye(4))
-        M = torch.tensor(ORIENT[cat], dtype=torch.float32) if cat in ORIENT else None
-        mapped = bool((self.cfg.extra or {}).get("map_obj_orient_to_uco3d", False))
+        extra = self.cfg.extra or {}
+        overrides = bool(extra.get("map_obj_orient_split_overrides", False))
+        split = (omni6dpose_split(getattr(self.cfg, "filter_is_real", None), getattr(item, "frame_id", None))
+                 if overrides else None)
+        orient = obj_orient_omni6dpose_to_uco3d(cat, split=split, split_overrides=overrides)
+        M = torch.tensor(orient, dtype=torch.float32) if orient is not None else None
+        mapped = bool(extra.get("map_obj_orient_to_uco3d", False))
 
         # obj_syms is read per axis of the raw annotation (Object.transform keeps
         # the code as it is); the item's poses are in obj_gl_tform4x4_obj_raw's
