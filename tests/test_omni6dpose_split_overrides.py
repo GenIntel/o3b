@@ -26,6 +26,7 @@ def test_entries_are_rotations_of_known_categories_and_differ_from_base():
 def test_lookup():
     assert obj_orient_omni6dpose_to_uco3d("book", "rope", True) == SPLIT["rope"]["book"]
     assert obj_orient_omni6dpose_to_uco3d("book", "sope", True) == BASE["book"]      # no SOPE entry
+    assert obj_orient_omni6dpose_to_uco3d("table_tennis_bat", "sope", True) == BASE["table_tennis_bat"]  # ROPE only
     assert obj_orient_omni6dpose_to_uco3d("book", "rope", False) == BASE["book"]     # switch off
     assert obj_orient_omni6dpose_to_uco3d("book", None, True) == BASE["book"]        # split unknown
     assert obj_orient_omni6dpose_to_uco3d("chair", "rope", True) is None             # no entry at all
